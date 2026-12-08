@@ -130,8 +130,8 @@
 | Priority | Questions that must be answered first |
 |---|---|
 | **A — before any design** | Q-01, Q-02, Q-03, Q-04, Q-07, Q-08, Q-09, Q-10, Q-18, Q-25, Q-27, Q-36, Q-52, Q-53, Q-54, Q-55 |
-| **B — before the affected module** | Q-05, Q-06, Q-11, Q-12, Q-13, Q-15, Q-16, Q-17, Q-19, Q-21, Q-22, Q-24, Q-26, Q-28, Q-29, Q-34, Q-35, Q-37, Q-41, Q-42, Q-43, Q-44, Q-46, Q-47, Q-48, Q-51, Q-58, Q-62, Q-64, Q-65, Q-66, Q-67, Q-71, Q-72, Q-73, Q-75, Q-77, Q-78 |
-| **C — safe to defer** | Q-14, Q-20, Q-23, Q-30, Q-31, Q-32, Q-38, Q-39, Q-45, Q-49, Q-59, Q-61, Q-63, Q-68, Q-69, Q-70, Q-74, Q-76, Q-79, Q-80 |
+| **B — before the affected module** | Q-05, Q-06, Q-11, Q-12, Q-13, Q-15, Q-16, Q-17, Q-19, Q-21, Q-22, Q-24, Q-26, Q-28, Q-29, Q-34, Q-35, Q-37, Q-41, Q-42, Q-43, Q-44, Q-46, Q-47, Q-48, Q-51, Q-58, Q-62, Q-64, Q-65, Q-66, Q-67, Q-71, Q-72, Q-73, Q-75, Q-77, Q-78, Q-82, Q-84, Q-86, Q-87, Q-88, Q-89 |
+| **C — safe to defer** | Q-14, Q-20, Q-23, Q-30, Q-31, Q-32, Q-38, Q-39, Q-45, Q-49, Q-59, Q-61, Q-63, Q-68, Q-69, Q-70, Q-74, Q-76, Q-79, Q-80, Q-83, Q-85 |
 | **D — before launch** | Q-33, Q-40, Q-50, Q-56, Q-57, Q-60, Q-81 |
 
 > Q-65 – Q-70 were added on 2026-12-03 by the domain analysis in
@@ -142,6 +142,12 @@
 >
 > Q-77 – Q-81 were added on 2026-12-05 by the physical database design in
 > `DATABASE_DESIGN.md`. See §15.
+
+> Q-82 - Q-86 were added on 2026-12-05 by the API contract design in
+> `API_SPECIFICATION.md`. See section 16.
+>
+> Q-87 - Q-89 were added on 2026-12-05 by the contract-to-storage map in
+> `API_SPECIFICATION.md` section 20.3. See section 17.
 
 ## 11. Decision log
 
@@ -211,4 +217,30 @@ than assumed.
 | Q-79 | After a trip completes, how long must per-seat allocation history be retained, and may `trip_seats` be archived or purged? | Seat documents are the largest collection; retention decides whether history lives in the seat document or only in booking/ticket snapshots | Keep booking/ticket snapshots; archive seat docs after the dispute window | C |
 | Q-80 | How stale may the advisory availability read model be before the UI must re-check authoritatively? | Sets the projection refresh cadence and the wording of "N seats left"; the hold remains authoritative either way | ≤ 60 seconds | C |
 | Q-81 | Must the audit hash chain be anchored externally (WORM storage, notarisation) to be tamper-evident, or is an internal chain sufficient? | An internal chain detects edits made through the application but not an attacker with database write access | Internal chain for MVP; external anchoring post-MVP | D |
+
+## 16. API contract additions (2026-12-05)
+
+These questions emerged while designing the REST contracts. Each one changes a
+schema, an error code or a published artefact, so it is registered rather than
+assumed.
+
+| ID | Question | Why it matters | Provisional stance | Block |
+|---|---|---|---|---|
+| Q-82 | Is the MVP single-currency, and if not, which currencies and which exchange-rate source apply? | `Money` carries a currency on every value; multi-currency changes fare storage, rounding, refunds and reporting | One currency per deployment, ISO-4217 code carried on every amount | B |
+| Q-83 | Should the API publish a public machine-readable availability or fare feed for partners, or is search browser-only? | A partner feed needs stable credentials, quotas, caching and a contract distinct from the passenger UI | No public feed in MVP | C |
+| Q-84 | Should `GET /api/v1/openapi.json` and the `/api/v1/docs` UI be public in production, or restricted to staff? | The document exposes the full surface and error catalogue; hiding it is obscurity, not security, but it is still a policy choice | Public document, no secrets in it | B |
+| Q-85 | How long must a deprecated major API version run in parallel with its successor? | Sets the deprecation window, the cost of dual-running and the client migration deadline | Six months after the successor is generally available | C |
+| Q-86 | How long must idempotency records for payment-affecting operations be retained? | Replay protection and audit evidence compete with storage and data-minimisation duties | 7 days for payment scopes, 24 hours for others | B |
+
+## 17. API persistence additions (2026-12-05)
+
+These questions were raised by the contract-to-storage map in
+`API_SPECIFICATION.md` §20.3. Each one blocks an endpoint that is specified but
+not yet backed by an approved collection.
+
+| ID | Question | Why it matters | Provisional stance | Block |
+|---|---|---|---|---|
+| Q-87 | How is a ticket examiner assigned to a trip: a scoped `role_assignments` row, a dedicated assignment collection, or a roster imported from operations? | R-04 manifest and verification scope cannot be enforced without a persisted assignment; `role_assignments.scopeKey` currently documents only `global` and `operator:{id}` | Scoped role assignment with `scopeKey = trip:{tripId}` | B |
+| Q-88 | Are cancellation policies a dedicated versioned collection, or structured entries in `config_parameters`? | Bookings and cancellations reference `cancellationPolicyVersionId`; the API exposes version creation and activation, so the storage must support immutability and effective dates | Dedicated `cancellation_policies` collection | B |
+| Q-89 | Do imports, data exports and trip generations share one durable job-record collection, or reuse `job_leases`? | Each returns `202` with a status URL; `job_leases` holds a lease, not a durable result, so status cannot be served reliably today | One `job_runs` collection with status, progress and result | B |
 
