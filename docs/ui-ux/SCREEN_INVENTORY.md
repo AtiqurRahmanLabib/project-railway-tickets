@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 (Draft for approval) |
+| Version | 0.2 (Draft for approval — Stitch sequence added) |
 | Status | Proposed inventory — not an approved scope change |
 | Owner | Product + Design |
 | Screens | 39 total: 21 passenger, 3 staff, 14 admin, 1 future super-admin gap |
 | Sources | `docs/REQUIREMENTS.md`, `docs/MVP_SCOPE.md`, `docs/USER_ROLES.md`, `docs/BUSINESS_RULES.md`, `docs/BOOKING_LIFECYCLE.md`, `docs/PRODUCT_BACKLOG.md`, `docs/API_SPECIFICATION.md`, `docs/API_AUTHORIZATION.md`, `docs/SYSTEM_ARCHITECTURE.md` |
-| Related | `DESIGN_DIRECTION.md`, `DESIGN_SYSTEM.md`, `DESIGN_PROMPT_INDEX.md` |
+| Related | `DESIGN_DIRECTION.md`, `DESIGN_SYSTEM.md`, `DESIGN_PROMPT_INDEX.md`, `STITCH_DESIGN_WORKFLOW.md`, `stitch-prompts/` |
 
 > **Scope rule.** A screen is listed only when an approved requirement, role
 > permission, story acceptance criterion or API resource requires it. Features
@@ -275,7 +275,88 @@ must surface them rather than invent them.
 
 ---
 
-## 10. Approval requested
+## 10. Stitch design sequence
+
+The Stitch workflow designs **one screen at a time**, in dependency order. This
+table is the authoritative prompt order for `stitch-prompts/`. It is a design
+order, not a release order. The `Prompt` column in §2–§4 refers to the detailed
+content brief in `design-prompts/`, not to a Stitch prompt.
+
+- 38 screens are designable; `SA-01` is a future gap and is not generated.
+- Only `01-public-home-search.md` exists at the time of writing.
+- A screen moves to `Approved` only after its Stitch result is reviewed and its
+  patterns are recorded in the workflow.
+- Blocked screens may be designed structurally, with unresolved values marked.
+
+| # | ID | Screen | Phase | Design dependency | Stitch status |
+|---:|---|---|---|---|---|
+| 01 | P-01 | Home and trip search + public shell | 1 | — | **Ready — first prompt** |
+| 02 | P-02 | Search results and filters | 1 | 01 | Planned |
+| 03 | P-03 | Trip, class and fare selection | 1 | 02 | Planned |
+| 04 | P-15 | Sign in | 2 | 01 | Planned |
+| 05 | P-16 | Register | 2 | 04 | Planned |
+| 06 | P-17 | Verify contact | 2 | 05 | Planned |
+| 07 | P-18 | Password reset | 2 | 04 | Planned |
+| 08 | P-05 | Passenger details | 2 | 03 | Planned |
+| 09 | P-06 | Review and payment handoff | 2 | 08 | Planned |
+| 10 | P-07 | Payment return and pending | 2 | 09 | Planned |
+| 11 | P-08 | Booking confirmation | 2 | 10 | Planned |
+| 12 | P-09 | Booking lookup | 3 | 04, 14 | Planned |
+| 13 | P-10 | My bookings | 3 | 14 | Planned |
+| 14 | P-11 | Booking detail | 3 | 13, 15 | Planned |
+| 15 | P-12 | Ticket view and download | 3 | 14 | Planned |
+| 16 | P-19 | Profile and sessions | 3 | 13 | Planned |
+| 17 | P-13 | Cancellation quote and confirmation | 4 | 14 | **Blocked — Q-41, Q-88** |
+| 18 | P-14 | Refund status | 4 | 17 | **Blocked — Q-33, Q-41** |
+| 19 | P-21 | Policy and legal pages | 4 | 09, 17 | Supporting — content blocked |
+| 20 | S-00 | Staff sign-in, MFA and step-up | 5 | 04 | Planned |
+| 21 | S-01 | Ticket verification | 5 | 20 | Planned |
+| 22 | S-02 | Trip manifest | 5 | 21 | **Blocked — Q-87** |
+| 23 | A-08 | Station registry | 6 | — | Planned |
+| 24 | A-09 | Train and coach-type registry | 6 | 23 | Planned |
+| 25 | A-10 | Route and route-version editor | 6 | 23 | Planned |
+| 26 | A-11 | Schedule and trip generation | 6 | 24, 25 | Planned |
+| 27 | A-12 | Trip detail, composition and disruption | 6 | 26 | Planned |
+| 28 | A-13 | Fare version editor | 6 | 27 | Planned |
+| 29 | A-05 | Audit trail | 7 | 23–28 | Planned |
+| 30 | A-03 | User and role administration | 7 | 29 | Planned |
+| 31 | A-04 | Operational configuration | 7 | 29 | Planned |
+| 32 | A-02 | Support console | 7 | 14, 15, 29 | Planned |
+| 33 | A-07 | Reports and exports | 7 | 32 | Planned |
+| 34 | A-01 | Admin dashboard | 7 | 32, 29, 33 | Planned |
+| 35 | A-06 | Refund operations | 7 | 18, 29 | **Blocked — Q-41, Q-44, Q-29** |
+| 36 | A-14 | Cancellation and refund policy editor | 7 | 28, 29 | **Blocked — Q-41, Q-88** |
+| 37 | P-04 | Seat selection | 8 | 03, 08 | P1 — later pass |
+| 38 | P-20 | Saved travellers | 8 | 16 | P1 — later pass |
+| 39 | SA-01 | Future Super Administrator break-glass | 9 | — | Gap — not designed |
+
+### 10.1 Phase summary
+
+| Phase | Screens | Shared pattern established |
+|---|---|---|
+| 1 | P-01–P-03 | Public shell, timetable language, search-to-selection |
+| 2 | P-15–P-08 | Identity, checkout, payment truth, confirmation |
+| 3 | P-09–P-19 | Account archive, booking detail, ticket document |
+| 4 | P-13–P-21 | Cancellation, refund tracking, policy reading |
+| 5 | S-00–S-02 | Staff gate instrument and MFA |
+| 6 | A-08–A-13 | Admin shell, tables, versioning, publication |
+| 7 | A-05–A-14 | Audit, roles, config, support, reports, dashboard, refunds |
+| 8 | P-04, P-20 | P1 additions without changing established patterns |
+| 9 | SA-01 | Future gap record only |
+
+### 10.2 Sequence rules
+
+1. Do not run a prompt before its design dependency is approved.
+2. Do not batch prompts. One screen per request.
+3. Carry the approved header, footer, type scale and component shapes forward.
+4. P1 screens (P-04, P-20) must fit the existing flow; if they do not, stop and
+   request a design-system change.
+5. Blocked screens must show what is unresolved and must not invent the value.
+6. SA-01 is never run as a Stitch prompt.
+
+---
+
+## 11. Approval requested
 
 - [ ] Confirm the 39-screen inventory and the four-actor grouping.
 - [ ] Confirm P1 screens (P-04, P-20, A-01, A-06, A-07) remain in design scope.

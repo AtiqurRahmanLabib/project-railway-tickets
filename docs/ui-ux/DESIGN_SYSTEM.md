@@ -2,11 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 (Draft for approval) |
+| Version | 0.2 (Draft for approval — Stitch-ready) |
 | Status | Proposed specification — no implementation |
 | Owner | Design + Frontend |
 | Basis | `DESIGN_DIRECTION.md`, `TECH_STACK.md` §3, `SYSTEM_ARCHITECTURE.md` §5, `REQUIREMENTS.md` §4.7 |
 | Implementation target | Tailwind CSS + shadcn/ui on Radix primitives |
+| Design generation | Google Stitch, one screen at a time — see `STITCH_DESIGN_WORKFLOW.md` |
 | Accessibility target | WCAG 2.1 AA |
 
 > This is a design specification, not application code. It defines tokens,
@@ -528,3 +529,90 @@ Every data surface defines:
 | Q-35/Q-36/Q-87 examiner workflow | Assignment, manifest access, offline fallback |
 | Q-56/Q-57 privacy/accessibility law | Legal content and evidence requirements |
 | Q-58 device/browser scope | Responsive test matrix and support policy |
+
+---
+
+## 9. Stitch theme seed
+
+Use these values when creating the Stitch project. If a control is unavailable,
+repeat the value in the prompt and verify the result manually.
+
+| Stitch setting | Value |
+|---|---|
+| Project | `Railway Express — Web` |
+| Platform | Web |
+| Mode | Light only |
+| Primary | `#0B5B55` |
+| Primary hover | `#08443F` |
+| Accent / warning | `#F2B544` |
+| Background | `#F7F3EA` |
+| Surface | `#FFFFFF` |
+| Text | `#0E2430` |
+| Secondary text | `#48616B` |
+| Border | `#D8D0C3` |
+| Success | `#276749` |
+| Error | `#B3261E` |
+| Heading font | Archivo |
+| Body font | Public Sans |
+| Data font | IBM Plex Mono |
+| Control radius | 4px |
+| Panel radius | 8px |
+| Pill radius | 999px |
+| Desktop frame | 1440×1024 |
+| Mobile frame | 390×844 |
+
+Do not use Stitch's automatic palette, font pairing or dark-mode variant. A
+substituted colour or typeface is a defect to correct before approval.
+
+---
+
+## 10. Stitch component contract
+
+The following components must look and behave the same on every screen. Approve
+them once, then reuse them.
+
+| Component | Stitch specification |
+|---|---|
+| Public header | 72px desktop / 64px mobile, wordmark left, `My bookings` and `Sign in` right, 1px bottom border |
+| Account header | Wordmark, `Book a trip`, `My bookings`, profile menu; secondary nav below |
+| Staff header | Role, assigned trip, connection status, sign out; no secondary nav |
+| Admin shell | Left navigation, top bar with environment badge, role and step-up status |
+| Primary button | Teal fill, white label, 4px radius, 48px tall, one per view |
+| Secondary button | White fill, 1px `border.strong`, ink label, 44px tall |
+| Danger button | `red.700` fill, white label, explicit verb; never icon-only |
+| Input | 44px tall, visible label above, help below, error below, 1px border, 4px radius |
+| Combobox | Label, input, listbox, result count, keyboard selection, empty and error states |
+| Status badge | Pill, text + icon or shape; approved vocabulary only |
+| Alert | Icon, title, explanation, next action; not dismissible when action is required |
+| Table | Caption, sticky header, scoped headers, row actions, empty and error states |
+| Definition list | Label/value pairs, masked values consistent, no mystery icons |
+| Dialog | Focus trap, ESC close, focus restore, explicit primary and cancel |
+| Ticket | White document surface, PNR in mono, QR with quiet zone, status stamp |
+| Timeline | Ordered list, timestamp, actor type, state text, no colour-only progress |
+| Route line | Horizontal rule, station dots, codes and day offsets; text alternative |
+| Hold timer | Server expiry, quiet display, announcements only at thresholds |
+
+Density by surface:
+
+- Passenger: 16px body, 44px controls, generous spacing.
+- Examiner: 18–24px critical text, 48px controls, single dominant action.
+- Admin: 14px secondary metadata, 32–36px table rows, sticky header.
+
+---
+
+## 11. Stitch guardrails
+
+1. One screen per prompt. Generate states as follow-up frames of the same screen.
+2. Include the canonical global style block from `STITCH_DESIGN_WORKFLOW.md` §6.1.
+3. Start every prompt after 01 with the approved previous-design recap.
+4. Never ask Stitch to invent a policy, fee, refund slab, currency, role or
+   service promise.
+5. Never accept a result that adds an unapproved feature, even if it looks good.
+6. Never export Stitch code into the repository. The output is a visual reference.
+7. If a screen needs a new component, record it here before using it elsewhere.
+8. A screen is not complete until its loading, empty, error, permission and
+   unknown-enum states are designed where applicable.
+9. The API remains authoritative; Stitch output must not imply client-side
+   calculation of money, availability, refunds or permissions.
+10. Any deviation from these tokens or components requires a recorded design
+    decision, not a silent one-off.
