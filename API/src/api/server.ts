@@ -1,11 +1,11 @@
-import express, { type Express, type Request, type Response } from 'express';
+// import express, { type Express, type Request, type Response } from 'express';
 
-const app: Express = express();
+// const app: Express = express();
 
-app.get('/', (req: Request, res: Response) => {
-res.send('Hello World!');
-});
+// app.get('/', (req: Request, res: Response) => {
+// res.send('Hello World!');
+// });
 
-app.listen(4000, () => {
-  console.log('Server running on http://localhost:4000');
-});
+// app.listen(4000, () => {
+//   console.log('Server running on http://localhost:4000');
+// });

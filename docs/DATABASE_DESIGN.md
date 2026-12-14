@@ -7,7 +7,7 @@
 | Database | MongoDB Atlas, replica set, MongoDB 7.x or later |
 | Driver | Official MongoDB Node.js Driver |
 | Related | DOMAIN_MODEL.md, BUSINESS_RULES.md, BOOKING_LIFECYCLE.md, SYSTEM_ARCHITECTURE.md |
-| Companions | ER_DIAGRAM.md, DATABASE_INDEXES.md, DATA_DICTIONARY.md, TRANSACTION_STRATEGY.md |
+| Companions | ER_DIAGRAM.md, DATABASE_INDEXES.md, DATA_DICTIONARY.md, COLLECTION_SCHEMAS.md, TRANSACTION_STRATEGY.md |
 
 > **Basis and honesty note.** The requirements baseline is *Draft v0.1*, not
 > formally approved. This document is a **proposed physical design** derived from
@@ -1225,6 +1225,7 @@ This design is not ready to implement until these are confirmed:
 | `ER_DIAGRAM.md` | Entity relationships, ownership and document maps |
 | `DATABASE_INDEXES.md` | Every index, unique constraint, TTL and write-cost budget |
 | `DATA_DICTIONARY.md` | Field-level definitions for every collection |
+| `COLLECTION_SCHEMAS.md` | Consolidated per-collection schema reference derived from the dictionary |
 | `TRANSACTION_STRATEGY.md` | Transaction catalogue, retries, compensation and failure matrix |
 
 

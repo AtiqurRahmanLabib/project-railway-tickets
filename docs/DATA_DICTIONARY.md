@@ -6,6 +6,7 @@
 | Status | For approval — **not implemented** |
 | Nature | Field-level definition of every application collection |
 | Related | DATABASE_DESIGN.md, ER_DIAGRAM.md, DATABASE_INDEXES.md, DOMAIN_GLOSSARY.md |
+| Consolidated view | `COLLECTION_SCHEMAS.md` (derived; this dictionary remains authoritative) |
 
 > **Authority.** This document is the field-level reference. Where a diagram, an
 > example document or an older note disagrees with this table, **this table
