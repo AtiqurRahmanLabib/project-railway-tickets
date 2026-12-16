@@ -367,3 +367,33 @@ content brief in `design-prompts/`, not to a Stitch prompt.
 - [ ] Confirm the proposed routes are compatible with the `(public)`, `(account)`,
       `(staff)` and `(admin)` route groups.
 - [ ] Resolve or explicitly defer the missing decisions in §8.
+
+---
+
+## 12. Implementation notes
+
+### P-16 Register — UI scaffold only
+
+- **Route:** `/register` (`web/app/register/page.tsx`) renders
+  `components/auth/auth-layout.tsx` and `components/auth/register-form.tsx`.
+  No `SiteHeader` is shown; the existing public page lives in the `(site)`
+  route group so `/register` sits outside the public shell.
+- **Scope:** presentation only. Submission is prevented; field validation,
+  error/rate-limit states and the registration request are not implemented.
+- **Photo:** `web/public/images/register-hero.jpg` — Pexels photo 16418189,
+  used under the Pexels License.
+- **Approved deviations from `P-16-register.md`** (per 2026-12-16 change
+  request, to match the supplied sign-up mockup):
+  - Two-column split layout (photo panel left, white form card right on the
+    quiet-rail canvas) instead of a centred 480px panel.
+  - "Continue with Google" button shown as an inert placeholder (federated
+    sign-in is FR-ACC-09, P3).
+  - Mockup copy and title-case headings used instead of the P-16 prompt copy.
+  - Password requirements list and verification handoff note are not shown yet.
+  - Route group is outside the public shell rather than inside `(public)`.
+- **Follow-ups before wiring functions:**
+  - Add password-requirements help per FR-ACC-08 and the backend policy.
+  - Confirm phone requirement (Q-17) and consent wording/privacy regime (Q-56).
+  - Provide `/sign-in`, `/legal/terms` and `/legal/privacy` routes; links
+    currently point to unimplemented paths.
+  - Wire the `(site)` layout's shared shells once other route groups exist.
