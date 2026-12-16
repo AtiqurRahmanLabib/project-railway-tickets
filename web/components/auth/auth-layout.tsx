@@ -29,14 +29,22 @@ function RouteLine() {
   )
 }
 
-export function AuthLayout({ children }: { children: React.ReactNode }) {
+export function AuthLayout({
+  children,
+  formId = "register-form",
+  skipLabel = "Skip to sign-up form",
+}: {
+  children: React.ReactNode
+  formId?: string
+  skipLabel?: string
+}) {
   return (
     <div className="min-h-svh bg-background lg:grid lg:grid-cols-2">
       <a
-        href="#register-form"
+        href={`#${formId}`}
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
       >
-        Skip to sign-up form
+        {skipLabel}
       </a>
 
       <aside

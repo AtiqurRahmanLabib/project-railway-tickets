@@ -8,12 +8,15 @@ import { ChevronDown, LogOut, Menu as MenuIcon, UserRound, X } from "lucide-reac
 
 import { BrandMark } from "@/components/brand-mark"
 import { Button, buttonVariants } from "@/components/ui/button"
+import type { Role } from "@/lib/roles"
+import { roleHome } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
 /** The signed-in person, as far as the header needs to know. */
 export type SessionUser = {
   name: string
   email: string
+  role?: Role
   /** Optional override; otherwise derived from `name`. */
   initials?: string
 }
@@ -28,10 +31,15 @@ type SiteHeaderProps = {
 type SiteUser = SessionUser | null
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/trains", label: "Trains" },
-  { href: "/account/bookings", label: "My bookings" },
+  { href: "/", label: "Home", authOnly: false },
+  { href: "/dashboard", label: "Dashboard", authOnly: true },
+  { href: "/trains", label: "Trains", authOnly: false },
+  { href: "/account/bookings", label: "My bookings", authOnly: false },
 ] as const
+
+function visibleNavItems(user: SiteUser) {
+  return NAV_ITEMS.filter((item) => !item.authOnly || user)
+}
 
 const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -53,6 +61,13 @@ function initialsOf(user: SessionUser) {
   const letters = parts.slice(0, 2).map((part) => part[0]).join("")
 
   return (letters || "?").toUpperCase()
+}
+
+function profileHref(user: SessionUser) {
+  if (user.role === "admin" || user.role === "operator") {
+    return roleHome(user.role)
+  }
+  return "/account/profile"
 }
 
 function Avatar({ user }: { user: SessionUser }) {
@@ -108,7 +123,7 @@ function ProfileMenu({
             <Menu.Separator className="my-1 h-px bg-border" />
 
             <Menu.LinkItem
-              render={<Link href="/account/profile" />}
+              render={<Link href={profileHref(user)} />}
               className="flex cursor-default items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground outline-none select-none transition-colors duration-150 hover:bg-secondary focus:bg-secondary"
             >
               <UserRound aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -147,7 +162,7 @@ function MobileNav({
     >
       <nav aria-label="Primary" className="mx-auto max-w-[1200px] px-4 py-2">
         <ul className="flex flex-col">
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems(user).map((item) => {
             const active = isActivePath(pathname, item.href)
 
             return (
@@ -185,7 +200,7 @@ function MobileNav({
 
             <div className="mt-3 flex flex-col gap-1">
               <Link
-                href="/account/profile"
+                href={profileHref(user)}
                 onClick={onClose}
                 className="flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm text-foreground transition-colors duration-150 hover:bg-secondary"
               >
@@ -276,7 +291,7 @@ export function SiteHeader({ user = null, onSignOut }: SiteHeaderProps) {
           </Link>
 
           <nav aria-label="Primary" className="hidden self-stretch gap-1 md:flex">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems(user).map((item) => {
               const active = isActivePath(pathname, item.href)
 
               return (

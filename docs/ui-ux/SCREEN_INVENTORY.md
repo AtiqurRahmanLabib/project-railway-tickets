@@ -372,14 +372,32 @@ content brief in `design-prompts/`, not to a Stitch prompt.
 
 ## 12. Implementation notes
 
-### P-16 Register — UI scaffold only
+### P-16 Register — UI and prototype email sign-up
 
 - **Route:** `/register` (`web/app/register/page.tsx`) renders
   `components/auth/auth-layout.tsx` and `components/auth/register-form.tsx`.
   No `SiteHeader` is shown; the existing public page lives in the `(site)`
   route group so `/register` sits outside the public shell.
-- **Scope:** presentation only. Submission is prevented; field validation,
-  error/rate-limit states and the registration request are not implemented.
+- **Current behaviour (prototype):** the form validates required fields,
+  password length (8+), password confirmation and terms acceptance, disables
+  the submit button while the request is in flight, renders errors in an
+  accessible alert (`role="alert"`), calls
+  `authClient.signUp.email(...)` (`web/lib/auth-client.ts`) and redirects to
+  `/` on success. Better Auth is mounted at `web/app/api/auth/[...all]/route.ts`
+  using the MongoDB adapter in `web/lib/auth.ts` (Atlas database `railwayDb`,
+  overridable with `DB_NAME`, matching `API/src/config/db.ts`). New accounts
+  default to the `passenger` role; authenticated visitors to `/register` are
+  redirected to their role dashboard home.
+- **Change-control flags (not yet approved):**
+  - ADR-021 requires Better Auth to be mounted on the Express API and the web
+    tier to hold no database credentials or auth secret. The prototype
+    currently runs Better Auth in the Next.js web app with Atlas credentials
+    in `web/.env`; this needs an explicit ADR change or rework to the API tier.
+  - `phone` is collected in the UI but not persisted (no phone-number plugin;
+    Q-17 still open).
+  - Email verification and rate limiting are not implemented. Dashboard
+    session guards and route protection are implemented (see the RBAC
+    dashboard note below).
 - **Photo:** `web/public/images/register-hero.jpg` — Pexels photo 16418189,
   used under the Pexels License.
 - **Approved deviations from `P-16-register.md`** (per 2026-12-16 change
@@ -391,9 +409,186 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   - Mockup copy and title-case headings used instead of the P-16 prompt copy.
   - Password requirements list and verification handoff note are not shown yet.
   - Route group is outside the public shell rather than inside `(public)`.
-- **Follow-ups before wiring functions:**
+- **Follow-ups:**
+  - Resolve the ADR-021 auth-tier conflict above before production.
   - Add password-requirements help per FR-ACC-08 and the backend policy.
   - Confirm phone requirement (Q-17) and consent wording/privacy regime (Q-56).
   - Provide `/sign-in`, `/legal/terms` and `/legal/privacy` routes; links
     currently point to unimplemented paths.
   - Wire the `(site)` layout's shared shells once other route groups exist.
+  - Provide `/legal/terms` and `/legal/privacy` routes; links currently point
+    to unimplemented paths. `/sign-in` is implemented.
+
+### Role-based dashboards, sign-in and API authorization (prototype)
+
+Approved increment for Passenger, Admin and Operator dashboards with
+server-enforced authorization (approved plan, 2026-12-17).
+
+- **Roles and assignment (prototype deviation):** a single Better Auth user
+  field `role` holds `passenger | admin | operator` (`web/lib/auth.ts` and
+  `API/src/lib/auth.ts`, `input: false`, default `passenger`). Missing or
+  legacy values normalize to `passenger` in server code. This is a deliberate
+  simplification of the documented `role_assignments` / `R-xx` model in
+  `USER_ROLES.md`; the mapping is not yet approved for production and needs an
+  ADR/change request before implementing multi-role assignments. Dev/bootstrap
+  assignment uses the server-side CLI:
+  `cd API && npm run set-role -- <email> <passenger|admin|operator>`. A
+  prototype admin user list and role-change flow now exist (see **Admin user
+  and role management** below); it still uses this single-field role model.
+- **Admin user and role management (A-03 prototype increment, approved
+  2026-12-17):**
+  - `/admin/users` (`web/app/(dashboard)/admin/users/page.tsx`, `loading.tsx`,
+    `users-manager.tsx`, `actions.ts`) provides case-insensitive email search
+    (substring, up to 100 characters), role filtering, URL-backed
+    `q`/`role`/`page` state and 25-row pagination, with a desktop table and
+    mobile labelled cards. Search submits explicitly; changing the role filter
+    resets to page 1; filtering and pagination preserve one another.
+    Out-of-range pages show an honest empty state with a link to the last page
+    and hide the pagination controls.
+  - Columns: Name (own row tagged “You”), Email, Role, Status, Registration
+    date and Actions. Status derives from `emailVerified` as **Verified** /
+    **Unverified** (prototype simplification; suspension/account lifecycle is
+    not modelled).
+  - Eligible rows show **Change role**, opening a shadcn/base-ui `Dialog`
+    (manually added `web/components/ui/dialog.tsx`; no new dependency) with
+    target identity, current role, new role (current role excluded), loading
+    state, accessible error alert, ESC cancel without change, and a status
+    notification on success. The signed-in admin's own row shows **Current
+    account** and has no role control.
+  - `GET /api/v1/admin/users?q=&role=&page=&pageSize=` (admin only) returns
+    `{ data: { items, page, pageSize, total, totalPages } }`; defaults
+    `page=1`, `pageSize=25` (max 200); sorted `createdAt` descending with
+    `_id` tiebreaker; invalid parameters return `400 VALIDATION_FAILED`;
+    search input is regex-escaped; the `passenger` filter includes missing or
+    legacy role values that normalize to `passenger`.
+  - `PATCH /api/v1/admin/users/:userId/role` (admin only) accepts `{ role }`
+    with `passenger | admin | operator`, allowing all transitions except the
+    target's current role. Responses: `400 VALIDATION_FAILED` (invalid,
+    missing or unchanged role), `401 UNAUTHENTICATED`,
+    `403 INSUFFICIENT_ROLE`, `403 SOD_VIOLATION` (self-role change),
+    `404 USER_NOT_FOUND`, `409 LAST_ADMIN`. On success it updates
+    `role`/`updatedAt` and revokes the target's Better Auth sessions via
+    `internalAdapter.deleteUserSessions`; revocation failure is logged without
+    undoing the committed role change. Authorization still reads role from
+    MongoDB on every request.
+  - The web Server Action (`actions.ts`) independently checks session, admin
+    role, input and self-change before forwarding to the authoritative Express
+    API.
+  - **Still not implemented for full A-03/US-1202:** multi-role
+    `role_assignments`/`R-xx` model and global/operator scopes (Q-47),
+    reason-required grants/revocations and audit trail/reference (A-05,
+    US-1204), step-up re-authentication (S-00), SOD-01/SOD-03 conflict checks
+    beyond self-change (including refund-officer separation Q-44), user
+    detail drawer/page, suspension/account lifecycle, last-active metadata,
+    masked-contact unmasking, name/status/scope filters, and a
+    transaction-safe last-admin guard for simultaneous cross-demotions (the
+    current check-then-write can race). No Super Administrator (R-12) surface
+    exists. US-1202 remains not done against its full acceptance criteria.
+- **Auth placement (existing ADR-021 deviation):** Better Auth remains mounted
+  in the Next.js web app at `web/app/api/auth/[...all]/route.ts`. The Express
+  API independently verifies the same session cookie via `better-auth` against
+  the shared `railwayDb` database and matching `BETTER_AUTH_SECRET`
+  (`API/src/lib/auth.ts`, `API/src/middleware/auth.ts`), then reads the role
+  from the `user` document by BSON `ObjectId`; it never trusts a
+  client-supplied role. Required local env: `API/.env` must set
+  `BETTER_AUTH_SECRET` (same as `web/.env`) and
+  `BETTER_AUTH_URL=http://localhost:3000`; `web/.env` sets
+  `API_BASE_URL=http://localhost:4000` (fallback in `web/lib/api.ts`).
+- **Backend routes (`/api/v1`):**
+  - `GET /me`, `/me/profile`, `/me/bookings`, `/me/tickets`, `/me/payments`:
+    any authenticated role; results are scoped to the session user's own id.
+  - `GET /payments` (existing endpoint): now admin-only.
+  - `GET /admin/summary`, `/admin/users`, `/admin/trains`, `/admin/bookings`,
+    `/admin/payments`: `admin` only. Provider reference IDs and password
+    fields are excluded from projections.
+  - `PATCH /admin/users/:userId/role`: `admin` only; validates the requested
+    role, blocks self-changes and final-admin demotion, updates the user and
+    revokes the target's sessions (contract under **Admin user and role
+    management** below).
+  - `GET /operator/summary`, `/operator/trains`, `/operator/schedules`,
+    `/operator/bookings`, `/operator/passengers`: `operator` or `admin`.
+  - Middleware (`API/src/middleware/auth.ts`) returns the approved problem
+    envelope (`application/problem+json`, `API_ERROR_FORMAT.md`) for
+    `401 UNAUTHENTICATED`, `403 INSUFFICIENT_ROLE`, `404 NOT_FOUND` and
+    `500 INTERNAL_ERROR` (`API/src/lib/problem.ts`, `API/src/app.ts`).
+- **Web routes and UI:**
+  - `/sign-in` (`web/app/sign-in/page.tsx`,
+    `web/components/auth/sign-in-form.tsx`) uses the existing `AuthLayout`,
+    validates email/password, shows accessible errors, accepts only a safe
+    relative `next` path and falls back to `/dashboard`; authenticated
+    visitors are redirected to their role home.
+  - `/dashboard` (`web/app/dashboard/page.tsx`) redirects unauthenticated
+    users to `/sign-in?next=%2Fdashboard` and authenticated users to their
+    role home: passenger → `/account`, admin → `/admin`, operator →
+    `/operator`.
+  - `web/app/(dashboard)/account/*` (Overview, My bookings, Tickets,
+    Payments, Profile), `admin/*` (Overview, Users, Trains, Bookings,
+    Payments), and `operator/*` (Overview, Assigned trains, Schedules,
+    Bookings, Passengers) each have a separate role layout using the shared
+    `DashboardShell` with role-specific sidebar/navigation, mobile drawer,
+    top bar role badge, sign-out, and environment badge outside production.
+    Layouts call `requireDashboardRole` (`web/lib/dashboard-guard.ts`):
+    unauthenticated → sign-in with `next`; wrong role → own role home. The
+    API remains authoritative; Server Components fetch it through
+    `web/lib/api.ts` forwarding the session cookie.
+  - `SiteHeader` (`web/components/site-header.tsx`) shows one conditional
+    **Dashboard** navbar link (desktop and mobile) only for authenticated
+    users; guest headers do not render it. `(site)/layout.tsx` loads the
+    session server-side (`web/lib/session.ts`) and `site-header-with-session`
+    wires sign-out.
+- **Data states (no fabricated data):** users, trains, payments and summaries
+  read real `railwayDb` collections (`user`, `trains`, `payments`). Booking,
+  ticket and passenger-operation collections do not exist yet, so those
+  lists show honest empty states. Operator train views show all network
+  trains read-only because trip assignment is not modelled (Q-87); the
+  operator Passengers metric returns `null` and renders **Data unavailable**
+  rather than zero. No sample bookings/tickets were seeded.
+- **UI system notes:** uses existing Quiet Rail tokens, `Button`/`Input` and
+  typography; account content max 1200px, admin/operator 1440px; desktop
+  tables have mobile card equivalents; loading skeletons are per role;
+  `(dashboard)/error.tsx` provides the error boundary. `/account/profile`
+  shows account metadata only (no profile editing, saved travellers or
+  session management yet).
+- **Checks run (2026-12-17):** `API npm run typecheck` passed;
+  `web npm run typecheck`, `lint` and `build` passed. Live checks against
+  running web/API verified 401/403/200 per role for all added endpoints,
+  `application/problem+json` error envelopes, role redirects for
+  `/dashboard`, `/account`, `/admin`, `/operator`, cross-role redirects,
+  authenticated page content, and the Dashboard link appearing only for
+  authenticated visitors. Headless Chrome checks additionally verified desktop
+  and 360px layouts (no horizontal overflow, sidebar hidden, drawer opens),
+  sign-in with `next`, cross-role redirects, sign-out, invalid-credential
+  alerts and zero browser console errors; temporary test accounts were removed
+  afterwards. No automated test runner exists yet; ownership/
+  cross-owner (IDOR) paths for bookings/tickets/payments were not exercised
+  because those collections are empty.
+- **Admin user and role management checks (2026-12-17):**
+  `API npm run typecheck`, `web npm run typecheck`, `lint` and `build` passed.
+  Live API checks (41/41) verified 401 unauthenticated, 403 insufficient role
+  for passengers/operators, search/filter/pagination validation, all six role
+  transitions, self-change `403 SOD_VIOLATION`, same-role `400`, invalid or
+  unknown id `404`, target session revocation, and refreshed authorization
+  after promotion/demotion. A direct service check confirmed sole-admin
+  demotion returns `LAST_ADMIN` without modifying the admin (the HTTP route
+  cannot reach it with an admin actor unless two admins demote each other
+  concurrently, as noted). Headless Chrome verified 16 admin-user UI checks
+  (search/filter/clear, own row without role control, dialog preview, success
+  notification, ESC cancel, revert, 360px no horizontal overflow, no console
+  errors) and 8 pagination checks (25-row pages, page 2, query/role
+  preservation, filter reset, out-of-range empty state and last-page link).
+  A final boundary check verified an oversized `page` returns
+  `400 VALIDATION_FAILED` and out-of-range pages hide pagination controls.
+  Temporary accounts, sessions and 30 pagination fixtures were removed
+  afterwards.
+- **Open follow-ups:**
+  - Resolve the `role` field vs `role_assignments`/R-xx model and the ADR-021
+    auth-tier deviation through change control.
+  - Add automated API authorization/contract tests and browser E2E coverage.
+  - Implement bookings/tickets/payment ownership flows, operator trip
+    assignment (Q-87), profile editing, password reset, and `/legal/*` pages.
+  - Close the remaining A-03/US-1202 gaps listed under **Admin user and role
+    management** (scopes, reasons, audit, step-up, SOD conflicts, account
+    lifecycle, concurrency-safe last-admin guard).
+  - `web/lib/auth.ts` still carries an unused GitHub social provider that
+    warns at build when credentials are absent; remove or configure it under
+    a separate task.
