@@ -13,6 +13,10 @@
 > system exists. This document therefore proposes a visual direction. It is not
 > an approved identity. Do not treat the palette, typography or tone as final
 > until the Product Owner and Designer approve it.
+>
+> **Approved exception (2026-12-18).** The P-01 home page hero uses a
+> hero-only cinematic composition; see §4.7. The rest of this document remains
+> proposed and the exception does not approve Quiet Rail as a whole.
 
 ---
 
@@ -202,6 +206,27 @@ Typography should feel like a modern station sign, not a newspaper replica.
 - No dark mode in MVP. If dark mode is later approved, it is a designed token
   set, not an automatic inversion.
 
+### 4.7 Approved exception — P-01 home hero (2026-12-18)
+
+On 2026-12-18 the Product Owner approved a **hero-only** exception to Quiet
+Rail for the P-01 home page (`/`), matching the supplied reference composition:
+
+- A dark, full-bleed cinematic photo stage using the existing
+  `register-hero.jpg` asset, with ink overlays and a rounded carriage-window
+  frame.
+- Centred white headline and supporting copy over the photograph, with a small
+  row of generic payment/trust chips and two checks.
+- An overlapping white booking panel with a green search CTA, generic
+  labels/methods and no unapproved country, provider or card-brand claims.
+- A deep-green (`green.700`) three-promise band beneath the hero, containing
+  illustrative ticket-stub and payment visuals that are hidden from assistive
+  technology; the headings and paragraphs carry the actual information.
+
+This exception applies **only** to the P-01 home hero. It does not approve Quiet
+Rail as a whole, dark mode on other surfaces, stock photography in transactional
+flows, marketing sections elsewhere or unapproved copy. The rest of the public
+funnel and all other screens continue to follow the Quiet Rail proposal.
+
 ---
 
 ## 5. Surface directions
@@ -210,6 +235,8 @@ Typography should feel like a modern station sign, not a newspaper replica.
 
 - Warm paper background, dark ink text.
 - Search is the hero, but it is a practical form, not a marketing splash.
+- **Exception:** the P-01 home hero follows the approved cinematic composition
+  in §4.7; the reservation funnel below it stays Quiet Rail.
 - Results are timetable rows with strong time alignment and clear fare/availability.
 - The booking funnel is linear, quiet and explicit. One decision per step.
 - Ticket surfaces feel like a formal travel document: PNR, passenger, trip, seat,

@@ -1,4 +1,4 @@
-import { Archivo, Public_Sans } from "next/font/google"
+import { Archivo, IBM_Plex_Mono, Public_Sans } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -16,6 +16,13 @@ const archivo = Archivo({
   display: "swap",
 })
 
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-ibm-plex-mono",
+  display: "swap",
+})
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -25,7 +32,13 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", archivo.variable, publicSans.variable, "font-sans")}
+      className={cn(
+        "antialiased",
+        archivo.variable,
+        publicSans.variable,
+        ibmPlexMono.variable,
+        "font-sans"
+      )}
     >
       <body>
         <ThemeProvider>{children}</ThemeProvider>

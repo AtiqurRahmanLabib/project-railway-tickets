@@ -419,6 +419,70 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   - Provide `/legal/terms` and `/legal/privacy` routes; links currently point
     to unimplemented paths. `/sign-in` is implemented.
 
+### P-01 Home — hero refactor (approved 2026-12-18)
+
+- **Route and composition:** `/` (`web/app/(site)/page.tsx`) renders `<Hero />`
+  inside the `(site)` shell. `web/components/hero.tsx` builds the full home hero
+  approved from the supplied reference: dark, full-bleed rail photograph
+  (`web/public/images/register-hero.jpg`, Pexels photo 16418189) treated with
+  ink overlays and a rounded carriage-window frame; centred white headline
+  "Book your train seat in minutes.", supporting copy, generic payment/trust
+  chips and two checks; an overlapping white booking panel
+  (`web/components/hero-search-panel.tsx`); and a deep-green three-promise band
+  (`web/components/hero-promises.tsx`) on `green.700`.
+- **Hero-only visual exception:** approved 2026-12-18 for P-01 only (recorded
+  in `DESIGN_DIRECTION.md` §4.7). The cinematic dark photo stage, centred hero
+  copy, white overlapping panel and deep-green promise band intentionally depart
+  from the proposed Quiet Rail "warm paper, no marketing hero / no green band"
+  rules. No other route or documented screen adopts this style.
+- **Booking panel:** "Book a seat" is the active panel heading and "My bookings"
+  links to the existing `/account/bookings` route. The form is a real
+  `GET /trains` form with fields `from`, `to`, `date` (required, empty by
+  default — no approved market timezone to default from; Q-03/Q-66),
+  `passengers` (`min=1`, no hard-coded maximum; Q-17) and `class`
+  (`any` = "Any class"; class taxonomy not confirmed). The swap button exchanges
+  From/To values client-side, is labelled "Swap origin and destination" and
+  keeps focus. There is no station autocomplete, validation summary or result
+  handling yet.
+- **Truthful copy:** no market/country, payment-provider names, card-network
+  logos, currencies, class names or passenger caps are claimed. Payment chips
+  are generic "Cards" and "Mobile banking"; trust checks read "No overbooking,
+  ever" and "PNR on confirmed payment" (aligned with proposed BR-SEAT-03 and
+  payment-verification rules). Promise copy states atomic seat claims,
+  server-verified payment before confirmation, and account-saved/email/SMS
+  paperless tickets. The mini ticket stubs and payment card in the green band
+  are illustrative HTML/CSS samples (`aria-hidden="true"`; the sample PNR
+  K7Q2XM is not real data), not live bookings or policy promises.
+- **Design-system additions:** shadcn/base-ui `Badge`, `Label` and `Select`
+  generated in `web/components/ui/`; existing `Button` and `Input` reused;
+  `web/app/globals.css` exposes the existing `green.700`, `green.100`,
+  `ink.600` tokens and `--font-mono`; `web/app/layout.tsx` loads IBM Plex Mono
+  alongside Archivo and Public Sans. No other route uses the added green/mono
+  utilities yet.
+- **Verification (2026-12-18):** `web npm run typecheck`, `lint` and `build`
+  passed (build retains the pre-existing GitHub social-provider warning noted
+  under Open follow-ups). Headless Chrome/CDP checks at 1440, 1024, 768, 390
+  and 320 px showed no horizontal overflow. The form serialised via GET to
+  `/trains` with `from`, `to`, `date`, `passengers` and `class`; the swap control
+  exchanged values and kept focus; the Class select opened with ArrowDown,
+  exposed "Any class" and closed on Escape; the browser console had zero errors.
+  Lighthouse on the 1000px tab scored Best Practices 100 and Accessibility 96;
+  the only accessibility audit failure was the pre-existing missing document
+  `<title>` (SEO 60 from missing `<title>` and meta description, not introduced
+  by this change). Screenshots were reviewed at 1440, 1024, 768, 390 and
+  320 px. No automated test runner exists in `web`, so no unit or E2E tests
+  were added or run.
+- **Follow-ups / known gaps:**
+  - The form now targets the approved P-02 route `/search`; that page exists
+    only as an empty scaffold (see the P-02 note below). Other `/trains` links
+    (site-header "Trains", `/account` and `/account/bookings` CTAs) still reach
+    a 404 and remain follow-up work.
+  - Public trip search API, station autocomplete/validation, locale-aware date
+    defaults, class taxonomy, passenger limits and payment providers remain
+    open/not implemented (Q-03, Q-17, Q-27, Q-66).
+  - Add browser E2E coverage when a web test runner is introduced; no web test
+    runner exists today.
+
 ### Role-based dashboards, sign-in and API authorization (prototype)
 
 Approved increment for Passenger, Admin and Operator dashboards with

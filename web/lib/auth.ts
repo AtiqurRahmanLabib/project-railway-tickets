@@ -9,6 +9,16 @@ const client = new MongoClient(
 // (`API/src/config/db.ts` uses `railwayDb`) instead of MongoDB's default `test`.
 export const db = client.db(process.env.DB_NAME || "railwayDb");
 
+// GitHub OAuth is optional in local development. These two variables must be
+// set in `web/.env` to enable "Sign in with GitHub":
+//   GITHUB_CLIENT_ID
+//   GITHUB_CLIENT_SECRET
+const githubClientId = process.env.GITHUB_CLIENT_ID
+const githubClientSecret = process.env.GITHUB_CLIENT_SECRET
+// Better Auth warns whenever a configured provider has no clientId. Keep the
+// provider registered but only enable it once both credentials are present.
+const githubEnabled = Boolean(githubClientId && githubClientSecret)
+
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
@@ -31,8 +41,9 @@ export const auth = betterAuth({
   },
   socialProviders: {
     github: {
-      clientId: process.env.GITHUB_CLIENT_ID as string,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
+      clientId: githubClientId ?? "",
+      clientSecret: githubClientSecret ?? "",
+      enabled: githubEnabled,
     },
   },
 });
