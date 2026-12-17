@@ -21,6 +21,7 @@ export type UserPage = {
 
 export type TrainRow = {
   _id: string
+  createdBy?: string
   trainNumber: string
   name: string
   originStationId: string

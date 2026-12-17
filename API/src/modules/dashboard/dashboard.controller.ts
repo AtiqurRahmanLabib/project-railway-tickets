@@ -222,9 +222,13 @@ const getOperatorSummary = async (_req: Request, res: Response) => {
   res.json({ data: summary })
 }
 
-const getOperatorTrains = async (_req: Request, res: Response) => {
-  const trains = await dashboardService.listTrains()
-  res.json({ data: trains })
+const getOperatorTrains = async (req: Request, res: Response) => {
+  const actor = req.user!;
+  const trains = await dashboardService.listTrainsForActor({
+    id: actor.id,
+    role: actor.role,
+  });
+  res.json({ data: trains });
 }
 
 const getOperatorSchedules = async (_req: Request, res: Response) => {

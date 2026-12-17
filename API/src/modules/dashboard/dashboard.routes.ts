@@ -1,6 +1,7 @@
 import { Router } from "express"
 
 import { requireAuth, requireRole } from "../../middleware/auth.ts"
+import trainController from "../trains/train.controller.ts"
 import dashboardController from "./dashboard.controller.ts"
 
 export const meRouter = Router()
@@ -24,6 +25,9 @@ export const operatorRouter = Router()
 operatorRouter.use(requireAuth, requireRole("operator", "admin"))
 operatorRouter.get("/summary", dashboardController.getOperatorSummary)
 operatorRouter.get("/trains", dashboardController.getOperatorTrains)
+operatorRouter.post("/trains", trainController.createTrain)
+operatorRouter.patch("/trains/:trainId", trainController.updateTrain)
+operatorRouter.delete("/trains/:trainId", trainController.deleteTrain)
 operatorRouter.get("/schedules", dashboardController.getOperatorSchedules)
 operatorRouter.get("/bookings", dashboardController.getOperatorBookings)
 operatorRouter.get("/passengers", dashboardController.getOperatorPassengers)

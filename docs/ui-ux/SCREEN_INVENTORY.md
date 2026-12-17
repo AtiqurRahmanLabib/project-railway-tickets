@@ -507,6 +507,28 @@ server-enforced authorization (approved plan, 2026-12-17).
     management** below).
   - `GET /operator/summary`, `/operator/trains`, `/operator/schedules`,
     `/operator/bookings`, `/operator/passengers`: `operator` or `admin`.
+    `/operator/trains` is owner-scoped: an `operator` sees only trains where
+    `createdBy` matches their user id; an `admin` sees all trains. Trains
+    without `createdBy` are admin-visible only.
+  - `POST /operator/trains`: `operator` or `admin`; creates a train with
+    validated train number, name, origin/destination station IDs, timezone,
+    departure/arrival, fare, capacity, and status (`201 Train`). Duplicate
+    numbers return `409 TRAIN_NUMBER_EXISTS`; invalid payloads return
+    `400 VALIDATION_FAILED`. `createdBy` (authenticated user id),
+    `confirmedCount` and timestamps are server-owned; client-supplied values
+    are ignored.
+  - `PATCH /operator/trains/:trainId`: `operator` or `admin`; updates full
+    validated train details plus `updatedAt` (`200 Train`). Operators can
+    update only their own trains and admins can update any train; non-owner,
+    unknown or malformed ids return `404 TRAIN_NOT_FOUND`. Duplicate train
+    numbers return `409 TRAIN_NUMBER_EXISTS`; invalid payloads return
+    `400 VALIDATION_FAILED`. `createdBy`, `confirmedCount` and `createdAt`
+    remain unchanged and client-supplied values are ignored.
+  - `DELETE /operator/trains/:trainId`: `operator` or `admin`; permanently
+    removes the train (`204`). Operators can delete only their own trains and
+    admins can delete any train; non-owner, unknown or malformed ids return
+    `404 TRAIN_NOT_FOUND`. Hard delete is a current-build deviation from the
+    target soft-retire contract until schedules/trips reference trains.
   - Middleware (`API/src/middleware/auth.ts`) returns the approved problem
     envelope (`application/problem+json`, `API_ERROR_FORMAT.md`) for
     `401 UNAUTHENTICATED`, `403 INSUFFICIENT_ROLE`, `404 NOT_FOUND` and
@@ -539,10 +561,18 @@ server-enforced authorization (approved plan, 2026-12-17).
 - **Data states (no fabricated data):** users, trains, payments and summaries
   read real `railwayDb` collections (`user`, `trains`, `payments`). Booking,
   ticket and passenger-operation collections do not exist yet, so those
-  lists show honest empty states. Operator train views show all network
-  trains read-only because trip assignment is not modelled (Q-87); the
-  operator Passengers metric returns `null` and renders **Data unavailable**
-  rather than zero. No sample bookings/tickets were seeded.
+  lists show honest empty states. Operator train views show only trains
+  created by the signed-in operator (admins see all network trains; trains
+  without a stored creator are admin-visible only); the Assigned trains page
+  (`/operator/trains`) includes **Add train**, **Edit**, and **Delete** dialog
+  flows backed by `POST /operator/trains` and
+  `PATCH`/`DELETE /operator/trains/:trainId` (`operator`/`admin`). Create
+  records the signed-in user as `createdBy`; edit pre-fills all train fields
+  (converting stored UTC times to browser-local inputs), sends only train
+  details, and delete shows a confirmation before permanent removal.
+  Trip assignment is still not modelled (Q-87); the operator Passengers metric
+  returns `null` and renders **Data unavailable** rather than zero. No sample
+  bookings/tickets were seeded.
 - **UI system notes:** uses existing Quiet Rail tokens, `Button`/`Input` and
   typography; account content max 1200px, admin/operator 1440px; desktop
   tables have mobile card equivalents; loading skeletons are per role;
@@ -580,6 +610,27 @@ server-enforced authorization (approved plan, 2026-12-17).
   `400 VALIDATION_FAILED` and out-of-range pages hide pagination controls.
   Temporary accounts, sessions and 30 pagination fixtures were removed
   afterwards.
+- **Operator train creation and ownership checks (2026-12-17):**
+  `API npm run typecheck` and `API npm test` passed (14 tests: 9 validation
+  tests covering normalization, defaults, invalid bodies/fields, duplicate
+  station rejection, timezone, datetime ordering, fare, capacity, and status;
+  plus 5 ownership tests covering creator-scoped filters, admin visibility,
+  future single-train ownership filtering, and server-assigned `createdBy`
+  ignoring forged ownership). `web npm run typecheck`, `web npm run lint` and
+  `web npm run build` passed. No live MongoDB/API create request or browser E2E
+  was run for this change; validation and ownership are covered by unit tests
+  and the HTTP route/action retain existing session and role guards.
+- **Operator train management checks (2026-12-17):**
+  `API npm run typecheck` and `API npm test` passed (26 tests: 9 validation,
+  5 ownership, and 12 management tests covering owner-scoped update/delete
+  filters, non-owner and malformed-id `404 TRAIN_NOT_FOUND` responses,
+  duplicate-number `409 TRAIN_NUMBER_EXISTS`, keeping a train's own number,
+  admin update/delete any train, `updatedAt` updates without writable
+  `createdBy`/`confirmedCount`/`createdAt`, controller response mapping, and
+  `204` delete). `web npm run typecheck`, `web npm run lint` and
+  `web npm run build` passed. No live MongoDB/API update/delete request or
+  browser E2E was run for this change; service/controller/action logic is
+  covered by unit tests and the HTTP routes retain session and role guards.
 - **Open follow-ups:**
   - Resolve the `role` field vs `role_assignments`/R-xx model and the ADR-021
     auth-tier deviation through change control.
@@ -589,6 +640,11 @@ server-enforced authorization (approved plan, 2026-12-17).
   - Close the remaining A-03/US-1202 gaps listed under **Admin user and role
     management** (scopes, reasons, audit, step-up, SOD conflicts, account
     lifecycle, concurrency-safe last-admin guard).
+  - Add a unique index on `trainNumber` to close the check-then-write race on
+    train create/update, and reconcile the current hard-delete behavior with
+    the target soft-retire contract when schedules/trips reference trains.
+    Admin train management is API-only; `/admin/trains` UI has no edit/delete
+    controls yet.
   - `web/lib/auth.ts` still carries an unused GitHub social provider that
     warns at build when credentials are absent; remove or configure it under
     a separate task.

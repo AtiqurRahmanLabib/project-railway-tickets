@@ -220,6 +220,20 @@ ownership required. `Perm` = named permission required.
 | `POST/PATCH/DELETE /admin/schedules*` | `schedule:write` |
 | `POST /admin/trip-generations` | `schedule:write` |
 
+> **Current implementation note (2026-12-17):** the current single-role app
+> exposes train management as `POST /api/v1/operator/trains` and
+> `PATCH`/`DELETE /api/v1/operator/trains/{trainId}`, allowed for `operator` and
+> `admin` (see `docs/ui-ux/SCREEN_INVENTORY.md`). The API stores the
+> authenticated creator on each train as server-owned `createdBy`. An `operator`
+> may read or manage only trains they created; an `admin` retains full
+> network-train visibility and management. Trains without `createdBy` are
+> admin-only. Non-owner or unknown train ids return `404 TRAIN_NOT_FOUND`.
+> Public `GET /api/v1/trains` remains public and excludes `createdBy`. The
+> current `DELETE` is a hard delete because schedules/trips do not yet reference
+> trains; this deviates from the target soft-retire contract and requires
+> change control when schedules/trips are modelled. The full `/admin/trains`
+> `train:write` contract above remains the target model pending change control.
+
 ### 3.2 Trips, availability and manifest
 
 | Endpoint | Policy |

@@ -5,6 +5,7 @@ import { auth } from "../../lib/auth.ts"
 import { normalizeRole, ROLES, type Role } from "../../lib/roles.ts"
 import { paymentCollection } from "../payments/payment.model.ts"
 import { trainCollection } from "../trains/train.model.ts"
+import trainService, { type TrainActor } from "../trains/train.service.ts"
 import { userCollection } from "../users/user.model.ts"
 
 // Booking, ticket and passenger collections are not implemented yet. Querying
@@ -223,6 +224,10 @@ const listTrains = async () => {
   return trainCollection.find({}).sort({ departureTime: 1 }).toArray()
 }
 
+const listTrainsForActor = async (actor: TrainActor) => {
+  return trainService.loadTrainsForActor(actor)
+}
+
 const listBookings = async () => {
   return bookingsCollection.find({}).sort({ createdAt: -1 }).toArray()
 }
@@ -285,6 +290,7 @@ export default {
   listUsers,
   updateUserRole,
   listTrains,
+  listTrainsForActor,
   listBookings,
   listPayments,
   getOperatorSummary,

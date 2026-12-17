@@ -12,7 +12,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailur
 
 async function apiRequest<T>(
   path: string,
-  options?: { method?: "GET" | "PATCH"; body?: unknown }
+  options?: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown }
 ): Promise<ApiResult<T>> {
   const cookie = (await headers()).get("cookie")
   const hasBody = options?.body !== undefined
@@ -27,6 +27,10 @@ async function apiRequest<T>(
       body: hasBody ? JSON.stringify(options.body) : undefined,
       cache: "no-store",
     })
+
+    if (response.status === 204) {
+      return { ok: true, data: undefined as T }
+    }
 
     const payload = (await response.json().catch(() => null)) as
       | { data?: T }
@@ -68,6 +72,14 @@ export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   return apiRequest<T>(path)
 }
 
+export async function apiPost<T>(path: string, body: unknown): Promise<ApiResult<T>> {
+  return apiRequest<T>(path, { method: "POST", body })
+}
+
 export async function apiPatch<T>(path: string, body: unknown): Promise<ApiResult<T>> {
   return apiRequest<T>(path, { method: "PATCH", body })
+}
+
+export async function apiDelete(path: string): Promise<ApiResult<void>> {
+  return apiRequest<void>(path, { method: "DELETE" })
 }

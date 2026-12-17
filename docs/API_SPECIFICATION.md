@@ -529,6 +529,26 @@ trains).
 | PATCH | `/admin/trains/{trainId}` | Update name/status | R-08, R-10 | `TrainUpdate` + `If-Match` | 200 `Train` | 404, 412, 428 |
 | DELETE | `/admin/trains/{trainId}` | Retire (soft) | R-08, R-10 | — | 204 | 404, 409 `TRAIN_IN_USE` |
 
+> **Current implementation note (2026-12-17):** the current single-role app
+> implements operator train management as `POST /api/v1/operator/trains` and
+> `PATCH`/`DELETE /api/v1/operator/trains/{trainId}` (`operator`/`admin`); see
+> `docs/ui-ux/SCREEN_INVENTORY.md`. Create accepts validated train details and
+> returns `201 Train` (`400 VALIDATION_FAILED`, `409 TRAIN_NUMBER_EXISTS`).
+> `PATCH` accepts full validated train details and returns `200 Train`
+> (`400 VALIDATION_FAILED`, `404 TRAIN_NOT_FOUND`, `409 TRAIN_NUMBER_EXISTS`);
+> `DELETE` returns `204` or `404 TRAIN_NOT_FOUND`. Malformed train ids return
+> `404 TRAIN_NOT_FOUND`. The API records the authenticated creator as
+> server-owned `createdBy` and ignores any client-supplied creator value;
+> `confirmedCount` and `createdAt` are also server-owned, and updates only
+> change validated train details plus `updatedAt`. `GET
+> /api/v1/operator/trains` and the update/delete endpoints are owner-scoped for
+> `operator` users; admins see and manage all trains. Existing trains without
+> `createdBy` are admin-visible only. Public `GET /api/v1/trains` excludes
+> `createdBy`. `DELETE` is currently a hard delete because no schedules or trips
+> exist to reference trains; this deviates from the target soft-retire contract
+> above and must be revisited under change control when schedules/trips are
+> modelled. The `/admin/trains` contract above remains the target model.
+
 ### 7.3 Routes and route versions
 
 A route is the ordered pattern; a route version is the immutable published stop
