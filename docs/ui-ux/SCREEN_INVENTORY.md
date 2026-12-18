@@ -483,6 +483,64 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   - Add browser E2E coverage when a web test runner is introduced; no web test
     runner exists today.
 
+### P-02 Search results — search form and total train count (approved 2026-12-18)
+
+- **Route and composition:** `/search` (`web/app/(site)/search/page.tsx`) inside
+  the `(site)` shell. Renders the Quiet Rail page header (Archivo H1 "Search
+  trips" plus one supporting line), the journey-strip search form on the warm
+  paper canvas, and a "Total trains" row beneath it separated by a hairline
+  rule. No timetable rows are rendered yet.
+- **Train loading and count:** the server page calls
+  `apiGet<TrainRow[]>("/api/v1/trains")` on every request without forwarding
+  any search query or filter, so the total is the unfiltered public train
+  count (currently 24 from the running API). The count renders in IBM Plex
+  Mono tabular numerals beside the "Total trains" heading. When the API fails,
+  the count is omitted and an accessible `role="alert"` message "We could not
+  load trains right now." with a "Try again" link (preserving `from`, `to`,
+  `date`, `passengers`) is shown instead; a failed request never displays 0.
+  The implemented endpoint returns `{ data: Train[] }`; the documented
+  `TrainPage` shape is not implemented.
+- **Navigation:** the P-01 booking panel form
+  (`web/components/hero-search-panel.tsx`) submits `GET /search`, carrying
+  `from`, `to`, `date`, `passengers` and `class` as query parameters.
+- **Search form (`web/components/search-form.tsx`, client component):** a real
+  `GET /search` form with `from` and `to` (plus a swap button labelled "Swap
+  origin and destination"), `date` (required, native date input), `passengers`
+  (number, `min=1`, required, default 1) and `class` (native select with the
+  single option "Any class" → `any`; class taxonomy unconfirmed). Submit
+  button "Search trips". Layout is one white ruled strip with hairline cell
+  dividers and a route-line motif between From and To; cells are borderless
+  with a hover tint and a 2px teal `focus-within` outline on the cell. Stacks
+  to one column on mobile.
+- **URL prefill:** the server page awaits `searchParams` and prefills `from`,
+  `to`, `date` (accepted only as `YYYY-MM-DD`, otherwise empty), and
+  `passengers` (integer ≥ 1, otherwise 1); duplicate query keys use the first
+  value. `class` always renders `any`.
+- **Not implemented:** filtered search (query parameters do not affect the
+  loaded trains), results/timetable rows, sticky search summary, filters,
+  sort, loading/empty/partial states, station autocomplete and validation, and
+  the full API integration from `P-02-search-results.md`.
+- **Verification (2026-12-18):** `npm run typecheck`, `npm run lint` and
+  `npm run build` passed. Runtime: prefilled URL returned 200 with values in
+  the inputs; invalid `date=bogus&passengers=0` fell back to an empty date and
+  passenger 1. The swap control exchanged From/To, form data serialised
+  `from`, `to`, `date`, `passengers`, `class=any`, and submitting navigated to
+  `/search?from=Mumbai&to=Delhi&date=2026-12-20&passengers=2&class=any`.
+  Headless Chrome light-mode screenshots at 1440, 768, 390 and 320 px showed
+  no horizontal overflow (`scrollWidth === clientWidth`). No automated test
+  runner exists in `web`, so no unit or E2E tests were added.
+- **Verification — total train count (2026-12-18):** `npm run typecheck`,
+  `npm run lint` and `npm run build` passed. Runtime against the running API:
+  `/search` and `/search?from=Delhi&to=Mumbai&date=2026-12-20&passengers=2`
+  both returned 200 with "Total trains" and count `24` (same as the unfiltered
+  `/api/v1/trains` response), confirming query values do not filter the load.
+  With `API_BASE_URL` pointed at an unreachable port, `/search` returned 200
+  with the `role="alert"` message and a "Try again" link preserving the query,
+  and rendered no count. Light-mode 1440 and 390 px headless Chrome checks
+  showed no horizontal overflow.
+- **Out of scope:** other `/trains` links (site-header "Trains", `/account` and
+  `/account/bookings` CTAs) still reach a 404.
+
 ### Role-based dashboards, sign-in and API authorization (prototype)
 
 Approved increment for Passenger, Admin and Operator dashboards with
