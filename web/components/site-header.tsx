@@ -33,7 +33,7 @@ type SiteUser = SessionUser | null
 const NAV_ITEMS = [
   { href: "/", label: "Home", authOnly: false },
   { href: "/dashboard", label: "Dashboard", authOnly: true },
-  { href: "/trains", label: "Trains", authOnly: false },
+  { href: "/search", label: "Trains", authOnly: false },
   { href: "/account/bookings", label: "My bookings", authOnly: false },
 ] as const
 

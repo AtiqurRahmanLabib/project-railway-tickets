@@ -473,8 +473,9 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   320 px. No automated test runner exists in `web`, so no unit or E2E tests
   were added or run.
 - **Follow-ups / known gaps:**
-  - The form now targets the approved P-02 route `/search`; that page exists
-    only as an empty scaffold (see the P-02 note below). Other `/trains` links
+  - The form now targets the approved P-02 route `/search`; that page
+    implements the form, total train count and station filtering (see the
+    P-02 note below). Other `/trains` links
     (site-header "Trains", `/account` and `/account/bookings` CTAs) still reach
     a 404 and remain follow-up work.
   - Public trip search API, station autocomplete/validation, locale-aware date
@@ -483,21 +484,28 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   - Add browser E2E coverage when a web test runner is introduced; no web test
     runner exists today.
 
-### P-02 Search results — search form and total train count (approved 2026-12-18)
+### P-02 Search results — search form, total train count and station filtering (approved 2026-12-18; station filtering 2026-12-19)
 
 - **Route and composition:** `/search` (`web/app/(site)/search/page.tsx`) inside
   the `(site)` shell. Renders the Quiet Rail page header (Archivo H1 "Search
   trips" plus one supporting line), the journey-strip search form on the warm
   paper canvas, and a "Total trains" row beneath it separated by a hairline
-  rule. No timetable rows are rendered yet.
+  rule. Matching trains render below the count with train number/name, status,
+  route, departure, arrival, fare and a "Book this train" action.
 - **Train loading and count:** the server page calls
-  `apiGet<TrainRow[]>("/api/v1/trains")` on every request without forwarding
-  any search query or filter, so the total is the unfiltered public train
-  count (currently 24 from the running API). The count renders in IBM Plex
-  Mono tabular numerals beside the "Total trains" heading. When the API fails,
-  the count is omitted and an accessible `role="alert"` message "We could not
-  load trains right now." with a "Try again" link (preserving `from`, `to`,
-  `date`, `passengers`) is shown instead; a failed request never displays 0.
+  `apiGet<TrainRow[]>("/api/v1/trains")` on every request. When `from` or
+  `to` is present in the query, the loaded trains are filtered by
+  case-insensitive partial substring match on `originStationId` (for
+  `from`) and `destinationStationId` (for `to`), with AND logic; an empty
+  value applies no filter and shows all trains. The count reflects the
+  filtered set (currently 24 total when no filters are given). The count
+  renders in IBM Plex Mono tabular numerals beside the "Total trains"
+  heading. When no trains match, the count shows 0 and an empty state ("No
+  trains match the search." with a "Clear search" link) is shown. When the
+  API fails, the count is omitted and an accessible `role="alert"` message
+  "We could not load trains right now." with a "Try again" link (preserving
+  `from`, `to`, `date`, `passengers`) is shown instead; a failed request
+  never displays 0.
   The implemented endpoint returns `{ data: Train[] }`; the documented
   `TrainPage` shape is not implemented.
 - **Navigation:** the P-01 booking panel form
@@ -516,10 +524,14 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   `to`, `date` (accepted only as `YYYY-MM-DD`, otherwise empty), and
   `passengers` (integer ≥ 1, otherwise 1); duplicate query keys use the first
   value. `class` always renders `any`.
-- **Not implemented:** filtered search (query parameters do not affect the
-  loaded trains), results/timetable rows, sticky search summary, filters,
-  sort, loading/empty/partial states, station autocomplete and validation, and
-  the full API integration from `P-02-search-results.md`.
+- **Booking navigation:** each train row's "Book this train" link navigates to
+  `/trips/[trainId]` and carries the current search query (`from`, `to`, `date`,
+  `passengers`, `class` when present). The train `_id` is used as `trainId`. The
+  booking page's "Back to search" link restores `/search` with those
+  parameters; browser back also preserves the previous search.
+- **Not implemented:** sticky search summary, filters, sort, loading/partial
+  states, station autocomplete and validation, and the full API integration
+  from `P-02-search-results.md`.
 - **Verification (2026-12-18):** `npm run typecheck`, `npm run lint` and
   `npm run build` passed. Runtime: prefilled URL returned 200 with values in
   the inputs; invalid `date=bogus&passengers=0` fell back to an empty date and
@@ -529,17 +541,59 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   Headless Chrome light-mode screenshots at 1440, 768, 390 and 320 px showed
   no horizontal overflow (`scrollWidth === clientWidth`). No automated test
   runner exists in `web`, so no unit or E2E tests were added.
-- **Verification — total train count (2026-12-18):** `npm run typecheck`,
-  `npm run lint` and `npm run build` passed. Runtime against the running API:
-  `/search` and `/search?from=Delhi&to=Mumbai&date=2026-12-20&passengers=2`
-  both returned 200 with "Total trains" and count `24` (same as the unfiltered
-  `/api/v1/trains` response), confirming query values do not filter the load.
-  With `API_BASE_URL` pointed at an unreachable port, `/search` returned 200
-  with the `role="alert"` message and a "Try again" link preserving the query,
-  and rendered no count. Light-mode 1440 and 390 px headless Chrome checks
-  showed no horizontal overflow.
+- **Verification — total train count and station filtering (2026-12-19):**
+  `npm run typecheck`, `npm run lint` and `npm run build` passed. Runtime
+  against the running API: `/search` returned 200 with "Total trains" and
+  count `24`; `/search?from=station-dhaka` returned 200 with count `18`
+  (trains whose `originStationId` contains "station-dhaka",
+  case-insensitive); `/search?from=ST-DHK-001` returned 200 with count `2`;
+  `/search?from=station-dhaka&to=station-khulna` returned 200 with count
+  `1` (AND logic); `/search?from=Delhi&to=Mumbai` returned 200 with count
+  `0` and the "No trains match the search." empty state; `/search?from=zzz`
+  returned 200 with count `0` and the same empty state. With
+  `API_BASE_URL` pointed at an unreachable port, `/search` returned 200
+  with the `role="alert"` message and a "Try again" link preserving the
+  query, and rendered no count. Light-mode 1440 and 390 px headless Chrome
+  checks showed no horizontal overflow.
 - **Out of scope:** other `/trains` links (site-header "Trains", `/account` and
   `/account/bookings` CTAs) still reach a 404.
+
+### P-03 Trip, class and fare selection — minimal placeholder (2026-12-19)
+
+- **Route and behavior:** `/trips/[trainId]`
+  (`web/app/(site)/trips/[trainId]/page.tsx`) is a minimal placeholder inside
+  the `(site)` shell. It awaits `params` and `searchParams`, confirms the
+  selected train ID, renders a "Back to search" link that reconstructs
+  `/search` from allowlisted query parameters (`from`, `to`, `date`,
+  `passengers`, `class`; fallback `/search`), and renders the booking form.
+- **Booking form (prototype):** `web/components/booking-form.tsx` renders the
+  screenshot-inspired passenger-first layout: "Who's travelling?" page header,
+  guest login banner (shown only when signed out), passenger cards generated
+  from the search query's `passengers` value (default 1, UI safety cap 6),
+  icon-prefixed fields, segmented gender radios, an optional NID/birth
+  registration field, a ticket-contact card (phone and email), and footer
+  Back / "Continue to review" actions. Local-only required checks show inline
+  errors and focus the first invalid field; its submit handler prevents native
+  submission and records the submission locally only—it does not call the API,
+  persist data, or navigate. Country code, age, gender and ID requirements stay
+  UI-only pending Q-03/Q-16/Q-17/Q-19/Q-38; the screenshot's trip/fare sidebar,
+  seat badges, hold timer and payment CTA are intentionally omitted because the
+  authoritative trip/hold/fare APIs do not exist yet.
+- **Not implemented:** trip lookup/validation, class and fare selection, holds,
+  booking creation, payment, seat selection and the P-03 states from
+  `P-03-trip-fare-selection.md`.
+- **Verification (2026-12-19):** `npm.cmd run typecheck`, `npm.cmd run lint` and
+  `npm.cmd run build` passed in `web/`. Runtime against the running API:
+  `/search?from=station-dhaka&to=station-khulna&date=2026-12-20&passengers=2&class=any`
+  returned 200 with one matching train, a "Book this train" link to
+  `/trips/<trainId>?from=station-dhaka&to=station-khulna&date=2026-12-20&passengers=2&class=any`,
+  and no Select button. Opening that booking link returned 200 confirming the
+  selected train ID, with a "Back to search" link restoring the full
+  `/search?...` query. The refactored booking page also returned 200 with the
+  "Who's travelling?" heading, guest login banner, two passenger cards for
+  `passengers=2` (safety-capped at 6 for `passengers=99`), segmented gender
+  radios, optional ID fields, ticket-contact fields, footer Back link and
+  "Continue to review" button, with no API request from the handler.
 
 ### Role-based dashboards, sign-in and API authorization (prototype)
 
