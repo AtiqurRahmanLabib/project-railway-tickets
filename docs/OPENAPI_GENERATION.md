@@ -339,7 +339,7 @@ const document = createDocument({
   servers: [
     { url: "https://app.example.com/api/v1", description: "Production" },
     { url: "https://{preview}.vercel.app/api/v1", description: "Preview", variables: { preview: { default: "pr-1" } } },
-    { url: "http://localhost:3001/api/v1", description: "Local" },
+    { url: "http://localhost:3000/api/v1", description: "Local" },
   ],
   tags: [
     { name: "Auth", description: "Better Auth-owned endpoints" },

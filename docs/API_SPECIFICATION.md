@@ -51,7 +51,7 @@
 |---|---|
 | Production | `https://app.example.com/api/v1` |
 | Preview | `https://<preview>.vercel.app/api/v1` (synthetic data, mock auth — Q-74) |
-| Local | `http://localhost:3001/api/v1` |
+| Local | `http://localhost:3000/api/v1` |
 
 The browser sees **one origin**: `/` is the Next.js web app, `/api/*` is routed to
 the Express project by Vercel (ADR-022). The API is never called cross-origin from
