@@ -12,7 +12,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "set-role": "tsx src/scripts/set-role.ts",
-    "test": "tsx --test tests/train.validation.test.ts tests/train.ownership.test.ts tests/train.management.test.ts"
+    "test": "tsx --test tests/train.validation.test.ts tests/train.ownership.test.ts tests/train.management.test.ts tests/booking.management.test.ts"
   },
   "keywords": [],
   "type": "module",

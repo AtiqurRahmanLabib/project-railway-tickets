@@ -573,15 +573,25 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   icon-prefixed fields, segmented gender radios, an optional NID/birth
   registration field, a ticket-contact card (phone and email), and footer
   Back / "Continue to review" actions. Local-only required checks show inline
-  errors and focus the first invalid field; its submit handler prevents native
-  submission and records the submission locally only—it does not call the API,
-  persist data, or navigate. Country code, age, gender and ID requirements stay
-  UI-only pending Q-03/Q-16/Q-17/Q-19/Q-38; the screenshot's trip/fare sidebar,
-  seat badges, hold timer and payment CTA are intentionally omitted because the
+  errors and focus the first invalid field. Submitting a valid form calls the
+  booking Server Action (`web/app/(site)/trips/[trainId]/actions.ts`), which
+  requires a signed-in session and forwards the booking to
+  `POST /api/v1/bookings`; on success the form shows the returned booking ID
+  and a link to `/account/bookings`, while signed-out guests are prompted to
+  sign in. Country code, age, gender and ID requirements stay UI-only pending
+  Q-03/Q-16/Q-17/Q-19/Q-38; the screenshot's trip/fare sidebar, seat badges,
+  hold timer and payment CTA are intentionally omitted because the
   authoritative trip/hold/fare APIs do not exist yet.
 - **Not implemented:** trip lookup/validation, class and fare selection, holds,
-  booking creation, payment, seat selection and the P-03 states from
+  payment, confirmation, seat selection and the P-03 states from
   `P-03-trip-fare-selection.md`.
+- **Booking draft save (2026-12-23):** `POST /api/v1/bookings` persists a
+  booking with status `unpaid` (owned by the signed-in account) and returns
+  `data.bookingId`. The form sends the selected `trainId`, search `date`
+  (`serviceDate`), `from`/`to`/`class` values, contact email/phone and
+  passenger full name/age/gender/optional ID; the raw ID number is hashed
+  server-side and never stored. Payment, holds and confirmation remain
+  unimplemented.
 - **Verification (2026-12-19):** `npm.cmd run typecheck`, `npm.cmd run lint` and
   `npm.cmd run build` passed in `web/`. Runtime against the running API:
   `/search?from=station-dhaka&to=station-khulna&date=2026-12-20&passengers=2&class=any`

@@ -823,6 +823,21 @@ Expiry is evaluated at read time. A hold is never returned as `active` after
 
 ### 10.1 Create booking
 
+> **Current implementation note (2026-12-23):** a draft-save endpoint is
+> implemented at `POST /api/v1/bookings` (`requireAuth`). It accepts
+> `trainId` (required 24-hex id), optional `serviceDate`, `fromStationId`,
+> `toStationId` and `classCode`, `contact` (`email`, `phone`, optional `name`
+> defaulting to the lead passenger) and `passengers` (1–6 entries:
+> `fullName`, `age`, optional `gender`, optional `idNumber`). The API persists
+> the booking with a server-owned `status: "unpaid"`, takes `accountId` from the
+> session, ignores any client-supplied status, and returns `201` with
+> `data.bookingId` plus a `Location` header. The raw passenger `idNumber` is
+> never stored — only `idLast4` and a keyed `idHash`. The web booking form saves
+> through a Server Action (`web/app/(site)/trips/[trainId]/actions.ts`) and
+> shows the returned booking ID. Hold validation, payment, confirmation and
+> ticketing are not yet implemented; the contract below remains the target
+> model.
+
 ```json
 {
   "holdRef": "hld_01J...",

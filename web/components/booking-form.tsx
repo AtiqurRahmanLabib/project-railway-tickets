@@ -2,8 +2,9 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowLeft, ArrowRight, IdCard, Mail, Phone, UserRound } from "lucide-react"
+import { ArrowLeft, ArrowRight, IdCard, LoaderCircle, Mail, Phone, UserRound } from "lucide-react"
 
+import { createBookingAction } from "@/app/(site)/trips/[trainId]/actions"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -117,14 +118,36 @@ function validateForm(formData: FormData, passengerCount: number): FieldErrors {
 }
 
 type BookingFormProps = {
+  trainId: string
+  serviceDate?: string
+  fromStationId?: string
+  toStationId?: string
+  classCode?: string
   passengerCount: number
   isGuest: boolean
   backHref: string
 }
 
-export function BookingForm({ passengerCount, isGuest, backHref }: BookingFormProps) {
+type SubmitError = {
+  code: string
+  detail: string
+}
+
+export function BookingForm({
+  trainId,
+  serviceDate,
+  fromStationId,
+  toStationId,
+  classCode,
+  passengerCount,
+  isGuest,
+  backHref,
+}: BookingFormProps) {
   const [errors, setErrors] = React.useState<FieldErrors>({})
-  const [submitted, setSubmitted] = React.useState(false)
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [bookingId, setBookingId] = React.useState<string | null>(null)
+  const [bookingStatus, setBookingStatus] = React.useState("unpaid")
+  const [submitError, setSubmitError] = React.useState<SubmitError | null>(null)
 
   function clearError(fieldId: string) {
     setErrors((current) => {
@@ -135,15 +158,17 @@ export function BookingForm({ passengerCount, isGuest, backHref }: BookingFormPr
     })
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isSubmitting) return
 
     const formData = new FormData(event.currentTarget)
     const nextErrors = validateForm(formData, passengerCount)
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
-      setSubmitted(false)
+      setSubmitError(null)
+      setBookingId(null)
       const firstInvalidId = Object.keys(nextErrors)[0]
       requestAnimationFrame(() => {
         document.getElementById(firstInvalidId)?.focus()
@@ -152,8 +177,51 @@ export function BookingForm({ passengerCount, isGuest, backHref }: BookingFormPr
     }
 
     setErrors({})
-    // Saving is not implemented yet; only record that the form was submitted locally.
-    setSubmitted(true)
+    setSubmitError(null)
+    setBookingId(null)
+    setIsSubmitting(true)
+
+    const passengers = Array.from({ length: passengerCount }, (_, offset) => {
+      const index = offset + 1
+      const gender = String(formData.get(`passenger${index}Gender`) ?? "").trim()
+      const idNumber = String(formData.get(`passenger${index}IdNumber`) ?? "").trim()
+      return {
+        fullName: String(formData.get(`passenger${index}FullName`) ?? "").trim(),
+        age: Number(String(formData.get(`passenger${index}Age`) ?? "").trim()),
+        ...(gender ? { gender } : {}),
+        ...(idNumber ? { idNumber } : {}),
+      }
+    })
+
+    try {
+      const result = await createBookingAction({
+        trainId,
+        serviceDate,
+        fromStationId,
+        toStationId,
+        classCode,
+        contact: {
+          email: String(formData.get("contactEmail") ?? "").trim(),
+          phone: String(formData.get("contactPhone") ?? "").trim(),
+        },
+        passengers,
+      })
+
+      if (!result.ok) {
+        setSubmitError({ code: result.error.code, detail: result.error.detail })
+        return
+      }
+
+      setBookingId(result.bookingId)
+      setBookingStatus(result.status)
+    } catch {
+      setSubmitError({
+        code: "REQUEST_FAILED",
+        detail: "We could not save your booking right now. Please try again.",
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -317,15 +385,49 @@ export function BookingForm({ passengerCount, isGuest, backHref }: BookingFormPr
 
         <Button
           type="submit"
+          disabled={isSubmitting}
           className="h-11 gap-2 rounded-[4px] bg-primary px-6 text-[15px] font-semibold text-primary-foreground shadow-none hover:bg-[#08443f] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          Continue to review
-          <ArrowRight aria-hidden="true" className="size-4" />
+          {isSubmitting ? (
+            <>
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+              Saving booking…
+            </>
+          ) : (
+            <>
+              Continue to review
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </>
+          )}
         </Button>
 
-        {submitted ? (
-          <p role="status" className="text-sm leading-5 text-muted-foreground">
-            Form submitted locally. Saving is not available yet.
+        {bookingId ? (
+          <p role="status" className="w-full text-sm leading-5 text-foreground">
+            Booking saved with status <span className="font-medium">{bookingStatus}</span>. Booking
+            ID: <span className="font-mono">{bookingId}</span>.{" "}
+            <Link
+              href="/account/bookings"
+              className="rounded-sm font-medium text-primary underline underline-offset-4 outline-none hover:text-[#08443f] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              View my bookings
+            </Link>
+          </p>
+        ) : null}
+
+        {submitError ? (
+          <p role="alert" className="w-full text-sm leading-5 text-destructive">
+            {submitError.detail}
+            {submitError.code === "UNAUTHENTICATED" ? (
+              <>
+                {" "}
+                <Link
+                  href="/sign-in"
+                  className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  Sign in
+                </Link>
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>

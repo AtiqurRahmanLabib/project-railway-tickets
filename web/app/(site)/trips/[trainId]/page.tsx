@@ -43,6 +43,10 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
   const returnQuery = returnParams.toString()
   const backHref = returnQuery ? `/search?${returnQuery}` : "/search"
   const passengerCount = normalisePassengerCount(first(query.passengers))
+  const serviceDate = first(query.date) ?? ""
+  const fromStationId = first(query.from) ?? ""
+  const toStationId = first(query.to) ?? ""
+  const classCode = first(query.class) ?? ""
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pt-8 pb-16 sm:px-6 sm:pt-10 lg:pt-12">
@@ -70,6 +74,11 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
 
       <div className="mt-6">
         <BookingForm
+          trainId={trainId}
+          serviceDate={serviceDate}
+          fromStationId={fromStationId}
+          toStationId={toStationId}
+          classCode={classCode}
           passengerCount={passengerCount}
           isGuest={!sessionUser}
           backHref={backHref}
