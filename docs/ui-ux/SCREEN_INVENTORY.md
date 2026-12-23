@@ -576,8 +576,8 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   errors and focus the first invalid field. Submitting a valid form calls the
   booking Server Action (`web/app/(site)/trips/[trainId]/actions.ts`), which
   requires a signed-in session and forwards the booking to
-  `POST /api/v1/bookings`; on success the form shows the returned booking ID
-  and a link to `/account/bookings`, while signed-out guests are prompted to
+  `POST /api/v1/bookings`; on success the browser is sent to the payment review
+  page `/bookings/[bookingId]/payment`, while signed-out guests are prompted to
   sign in. Country code, age, gender and ID requirements stay UI-only pending
   Q-03/Q-16/Q-17/Q-19/Q-38; the screenshot's trip/fare sidebar, seat badges,
   hold timer and payment CTA are intentionally omitted because the
@@ -586,12 +586,30 @@ content brief in `design-prompts/`, not to a Stitch prompt.
   payment, confirmation, seat selection and the P-03 states from
   `P-03-trip-fare-selection.md`.
 - **Booking draft save (2026-12-23):** `POST /api/v1/bookings` persists a
-  booking with status `unpaid` (owned by the signed-in account) and returns
+  booking with status `unpaid` (owned by the signed-in account), snapshots the
+  train and a server-derived total (`fare × passengers`), and returns
   `data.bookingId`. The form sends the selected `trainId`, search `date`
   (`serviceDate`), `from`/`to`/`class` values, contact email/phone and
   passenger full name/age/gender/optional ID; the raw ID number is hashed
-  server-side and never stored. Payment, holds and confirmation remain
-  unimplemented.
+  server-side and never stored. Unknown trains return `404 TRAIN_NOT_FOUND`;
+  responses omit `_id`, `accountId` and passenger `idHash`. On success the form
+  navigates to `/bookings/[bookingId]/payment`. Payment, holds and confirmation
+  remain unimplemented.
+- **Payment review placeholder (2026-12-23):** `/bookings/[bookingId]/payment`
+  (`web/app/(site)/bookings/[bookingId]/payment/page.tsx`) is a minimal P-06
+  placeholder laid out as a single travel-document ticket with a route-line
+  header and a tear-off fare stub. Signed-in owners load their booking through
+  `GET /api/v1/bookings/{bookingId}` and review the booking reference/status,
+  trip summary (train snapshot, service date, stations, class, departure and
+  arrival when available), passengers (with ID last four only, masked as
+  `••••1234`), contact details and server-provided total due. Unauthenticated
+  visitors are redirected to `/sign-in` with `next`; missing/other bookings
+  show an error state. **Pay Now** (`web/components/pay-now-button.tsx`) shows
+  the total due on the button and is UI-only, stating that online payment is
+  not connected yet, so no charge is made.
+- **Not implemented:** payment gateway initiation/callbacks, hold timers,
+  fare breakdowns/taxes, cancellation terms, consent, payment return states
+  (P-07) and confirmation.
 - **Verification (2026-12-19):** `npm.cmd run typecheck`, `npm.cmd run lint` and
   `npm.cmd run build` passed in `web/`. Runtime against the running API:
   `/search?from=station-dhaka&to=station-khulna&date=2026-12-20&passengers=2&class=any`

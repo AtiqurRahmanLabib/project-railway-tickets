@@ -828,13 +828,23 @@ Expiry is evaluated at read time. A hold is never returned as `active` after
 > `trainId` (required 24-hex id), optional `serviceDate`, `fromStationId`,
 > `toStationId` and `classCode`, `contact` (`email`, `phone`, optional `name`
 > defaulting to the lead passenger) and `passengers` (1–6 entries:
-> `fullName`, `age`, optional `gender`, optional `idNumber`). The API persists
-> the booking with a server-owned `status: "unpaid"`, takes `accountId` from the
+> `fullName`, `age`, optional `gender`, optional `idNumber`). The API looks up
+> the train (unknown ids return `404 TRAIN_NOT_FOUND`), persists the booking
+> with a server-owned `status: "unpaid"` and a train snapshot plus a
+> server-derived `total` (`fare × passengers`), takes `accountId` from the
 > session, ignores any client-supplied status, and returns `201` with
-> `data.bookingId` plus a `Location` header. The raw passenger `idNumber` is
-> never stored — only `idLast4` and a keyed `idHash`. The web booking form saves
-> through a Server Action (`web/app/(site)/trips/[trainId]/actions.ts`) and
-> shows the returned booking ID. Hold validation, payment, confirmation and
+> `data.bookingId` plus a `Location` header. The response never exposes
+> `_id`, `accountId` or passenger `idHash`. The raw passenger `idNumber` is
+> never stored — only `idLast4` and a keyed `idHash`.
+>
+> A detail endpoint is implemented at `GET /api/v1/bookings/{bookingId}`
+> (`requireAuth`), owner-scoped. Unknown, malformed or other accounts' bookings
+> return `404 BOOKING_NOT_FOUND`; the response uses the same sanitized
+> projection as creation. The web booking form saves through a Server Action
+> (`web/app/(site)/trips/[trainId]/actions.ts`) and redirects on success to the
+> payment review page `/bookings/[bookingId]/payment`, which shows the booking
+> data and a **Pay Now** button (payment initiation is not connected yet).
+> Holds, fare quotes/breakdowns, cancellation terms, payment, confirmation and
 > ticketing are not yet implemented; the contract below remains the target
 > model.
 

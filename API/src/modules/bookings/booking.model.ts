@@ -13,6 +13,30 @@ export interface BookingPassenger {
   idHash?: string;
 }
 
+/**
+ * Public train details snapshotted when the booking is created. Keeping a
+ * snapshot keeps the review/payment page stable even if the train is later
+ * edited or removed.
+ */
+export interface BookingTrainSnapshot {
+  trainNumber: string;
+  name: string;
+  originStationId: string;
+  destinationStationId: string;
+  timezone: string;
+  departureTime: string;
+  arrivalTime: string;
+  fare: {
+    amountMinor: number;
+    currency: string;
+  };
+}
+
+export interface BookingTotal {
+  amountMinor: number;
+  currency: string;
+}
+
 export interface Booking {
   _id: ObjectId;
 
@@ -33,6 +57,10 @@ export interface Booking {
   };
 
   passengers: BookingPassenger[];
+
+  // Server-derived at booking creation; absent on older booking documents.
+  train?: BookingTrainSnapshot;
+  total?: BookingTotal;
 
   createdAt: Date;
   updatedAt: Date;

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, IdCard, LoaderCircle, Mail, Phone, UserRound } from "lucide-react"
 
 import { createBookingAction } from "@/app/(site)/trips/[trainId]/actions"
@@ -143,10 +144,9 @@ export function BookingForm({
   isGuest,
   backHref,
 }: BookingFormProps) {
+  const router = useRouter()
   const [errors, setErrors] = React.useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [bookingId, setBookingId] = React.useState<string | null>(null)
-  const [bookingStatus, setBookingStatus] = React.useState("unpaid")
   const [submitError, setSubmitError] = React.useState<SubmitError | null>(null)
 
   function clearError(fieldId: string) {
@@ -168,7 +168,6 @@ export function BookingForm({
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       setSubmitError(null)
-      setBookingId(null)
       const firstInvalidId = Object.keys(nextErrors)[0]
       requestAnimationFrame(() => {
         document.getElementById(firstInvalidId)?.focus()
@@ -178,7 +177,6 @@ export function BookingForm({
 
     setErrors({})
     setSubmitError(null)
-    setBookingId(null)
     setIsSubmitting(true)
 
     const passengers = Array.from({ length: passengerCount }, (_, offset) => {
@@ -209,17 +207,16 @@ export function BookingForm({
 
       if (!result.ok) {
         setSubmitError({ code: result.error.code, detail: result.error.detail })
+        setIsSubmitting(false)
         return
       }
 
-      setBookingId(result.bookingId)
-      setBookingStatus(result.status)
+      router.push(`/bookings/${encodeURIComponent(result.bookingId)}/payment`)
     } catch {
       setSubmitError({
         code: "REQUEST_FAILED",
         detail: "We could not save your booking right now. Please try again.",
       })
-    } finally {
       setIsSubmitting(false)
     }
   }
@@ -400,19 +397,6 @@ export function BookingForm({
             </>
           )}
         </Button>
-
-        {bookingId ? (
-          <p role="status" className="w-full text-sm leading-5 text-foreground">
-            Booking saved with status <span className="font-medium">{bookingStatus}</span>. Booking
-            ID: <span className="font-mono">{bookingId}</span>.{" "}
-            <Link
-              href="/account/bookings"
-              className="rounded-sm font-medium text-primary underline underline-offset-4 outline-none hover:text-[#08443f] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              View my bookings
-            </Link>
-          </p>
-        ) : null}
 
         {submitError ? (
           <p role="alert" className="w-full text-sm leading-5 text-destructive">
