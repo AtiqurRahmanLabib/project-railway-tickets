@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowLeft, TrainFront } from "lucide-react"
@@ -8,8 +9,59 @@ import { apiGet } from "@/lib/api"
 import { formatMoney } from "@/lib/format"
 import { getSessionUser } from "@/lib/session"
 
+const API_BASE_URL = (process.env.API_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "")
+
 export const metadata: Metadata = {
   title: "Review and pay",
+}
+
+async function initPayment() {
+  "use server"
+  const cookie = (await headers()).get("cookie")
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/v1/payments/init`, {
+      method: "GET",
+      headers: {
+        ...(cookie ? { cookie } : {}),
+      },
+      cache: "no-store",
+    })
+
+    const payload = (await response.json().catch(() => null)) as
+      | { success?: boolean; url?: string; detail?: string }
+      | null
+
+    if (!response.ok || !payload) {
+      return {
+        ok: false,
+        error: {
+          status: response.status,
+          detail: payload?.detail ?? "Payment initiation failed.",
+        },
+      }
+    }
+
+    if (payload.success && payload.url) {
+      return { ok: true, data: { url: payload.url } }
+    }
+
+    return {
+      ok: false,
+      error: {
+        status: response.status,
+        detail: payload?.detail ?? "We could not start the payment.",
+      },
+    }
+  } catch {
+    return {
+      ok: false,
+      error: {
+        status: 0,
+        detail: "The payment service is unreachable right now. Please try again.",
+      },
+    }
+  }
 }
 
 type BookingPassenger = {
@@ -446,11 +498,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
             </dl>
 
             <div className="mt-5 border-t border-dashed border-border pt-5">
-              <PayNowButton amountLabel={totalLabel} />
-              <p id="pay-now-note" className="mt-3 text-xs leading-4 text-muted-foreground">
-                Online payment is not connected yet. Nothing has been charged, and your booking
-                remains unpaid.
-              </p>
+              <PayNowButton amountLabel={totalLabel} onInit={initPayment} />
             </div>
           </div>
         </aside>
